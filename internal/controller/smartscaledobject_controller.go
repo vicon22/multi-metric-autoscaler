@@ -19,10 +19,12 @@ package controller
 import (
 	"context"
 
+	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"time"
 
 	autoscalingv1 "github.com/vicon22/multi-metric-autoscaler/api/v1"
 )
@@ -47,11 +49,50 @@ type SmartScaledObjectReconciler struct {
 // For more details, check Reconcile and its Result here:
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.23.1/pkg/reconcile
 func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	_ = logf.FromContext(ctx)
+	var smartScaledObject autoscalingv1.SmartScaledObject
 
-	// TODO(user): your logic here
+	if err := r.Get(ctx, req.NamespacedName, &smartScaledObject); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
 
-	return ctrl.Result{}, nil
+	var deployment appsv1.Deployment
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      smartScaledObject.Spec.ScaleTarget.Name,
+		Namespace: req.Namespace,
+	}, &deployment)
+
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	metrics := map[string]float64{
+		"cpu": 50,
+	}
+
+	result, err := evaluateFormula(smartScaledObject.Spec.Formula, metrics)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	replicas := int32(result)
+
+	if replicas < smartScaledObject.Spec.MinReplicas {
+		replicas = smartScaledObject.Spec.MinReplicas
+	}
+	if replicas > smartScaledObject.Spec.MaxReplicas {
+		replicas = smartScaledObject.Spec.MaxReplicas
+	}
+
+	deployment.Spec.Replicas = &replicas
+	if err := r.Update(ctx, &deployment); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{RequeueAfter: time.Second * 15}, nil
+}
+
+func evaluateFormula(formula string, metrics map[string]float64) (float64, error) {
+	return metrics["cpu"] / 10, nil
 }
 
 // SetupWithManager sets up the controller with the Manager.
