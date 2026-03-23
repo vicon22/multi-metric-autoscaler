@@ -27,6 +27,8 @@ import (
 	"time"
 
 	autoscalingv1 "github.com/vicon22/multi-metric-autoscaler/api/v1"
+	"github.com/vicon22/multi-metric-autoscaler/internal/services"
+	"github.com/vicon22/multi-metric-autoscaler/internal/collectors"
 )
 
 // SmartScaledObjectReconciler reconciles a SmartScaledObject object
@@ -65,11 +67,24 @@ func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Re
 		return ctrl.Result{}, err
 	}
 
-	metrics := map[string]float64{
-		"cpu": 50,
-	}
+	metrics := map[string]float64{}
 
-	result, err := evaluateFormula(smartScaledObject.Spec.Formula, metrics)
+    for _, trigger := range scaledObject.Spec.Triggers {
+    	if trigger.Type == "prometheus" {
+    		query := trigger.Metadata["query"]
+    		server := trigger.Metadata["serverAddress"]
+    		name := trigger.Metadata["metricName"]
+
+    		value, err := collectors.QueryPrometheus(server, query)
+    		if err != nil {
+    			return ctrl.Result{}, err
+    		}
+
+    		metrics[name] = value
+    	}
+    }
+
+	result, err := services.EvaluateFormula(smartScaledObject.Spec.Formula, metrics)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -89,10 +104,6 @@ func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Re
 	}
 
 	return ctrl.Result{RequeueAfter: time.Second * 15}, nil
-}
-
-func evaluateFormula(formula string, metrics map[string]float64) (float64, error) {
-	return metrics["cpu"] / 10, nil
 }
 
 // SetupWithManager sets up the controller with the Manager.
