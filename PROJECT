@@ -8,4 +8,14 @@ layout:
 - go.kubebuilder.io/v4
 projectName: scalergo3
 repo: github.com/vicon22/multi-metric-autoscaler
+resources:
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: diploma.local
+  group: autoscaling
+  kind: SmartScaledObject
+  path: github.com/vicon22/multi-metric-autoscaler/api/v1
+  version: v1
 version: "3"

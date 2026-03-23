@@ -1,0 +1,9 @@
+apiVersion: autoscaling.diploma.local/v1
+kind: SmartScaledObject
+metadata:
+  labels:
+    app.kubernetes.io/name: scalergo3
+    app.kubernetes.io/managed-by: kustomize
+  name: smartscaledobject-sample
+spec:
+  # TODO(user): Add fields here
