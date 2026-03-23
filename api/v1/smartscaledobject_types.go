@@ -25,14 +25,24 @@ import (
 
 // SmartScaledObjectSpec defines the desired state of SmartScaledObject
 type SmartScaledObjectSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-	// The following markers will use OpenAPI v3 schema to validate the value
-	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
+	ScaleTarget ScaleTarget `json:"scaleTarget"`
 
-	// foo is an example field of SmartScaledObject. Edit smartscaledobject_types.go to remove/update
-	// +optional
-	Foo *string `json:"foo,omitempty"`
+	Formula string `json:"formula"`
+
+	MinReplicas int32 `json:"minReplicas"`
+	MaxReplicas int32 `json:"maxReplicas"`
+
+	Triggers []Trigger `json:"triggers"`
+}
+
+type ScaleTarget struct {
+	Name string `json:"name"`
+}
+
+type Trigger struct {
+	Type     string            `json:"type"`
+	Name     string            `json:"name"`
+	Metadata map[string]string `json:"metadata"`
 }
 
 // SmartScaledObjectStatus defines the observed state of SmartScaledObject.
