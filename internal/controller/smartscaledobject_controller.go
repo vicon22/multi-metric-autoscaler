@@ -27,8 +27,8 @@ import (
 	"time"
 
 	autoscalingv1 "github.com/vicon22/multi-metric-autoscaler/api/v1"
-	"github.com/vicon22/multi-metric-autoscaler/internal/services"
 	"github.com/vicon22/multi-metric-autoscaler/internal/collectors"
+	"github.com/vicon22/multi-metric-autoscaler/internal/services"
 )
 
 // SmartScaledObjectReconciler reconciles a SmartScaledObject object
@@ -69,20 +69,20 @@ func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Re
 
 	metrics := map[string]float64{}
 
-    for _, trigger := range scaledObject.Spec.Triggers {
-    	if trigger.Type == "prometheus" {
-    		query := trigger.Metadata["query"]
-    		server := trigger.Metadata["serverAddress"]
-    		name := trigger.Metadata["metricName"]
+	for _, trigger := range smartScaledObject.Spec.Triggers {
+		if trigger.Type == "prometheus" {
+			query := trigger.Metadata["query"]
+			server := trigger.Metadata["serverAddress"]
+			name := trigger.Metadata["metricName"]
 
-    		value, err := collectors.QueryPrometheus(server, query)
-    		if err != nil {
-    			return ctrl.Result{}, err
-    		}
+			value, err := collectors.QueryPrometheus(server, query)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
 
-    		metrics[name] = value
-    	}
-    }
+			metrics[name] = value
+		}
+	}
 
 	result, err := services.EvaluateFormula(smartScaledObject.Spec.Formula, metrics)
 	if err != nil {
