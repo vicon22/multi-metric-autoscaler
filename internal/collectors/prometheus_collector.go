@@ -38,10 +38,12 @@ func (p *PrometheusCollector) Collect(metadata map[string]string) (float64, erro
 
 	var result PrometheusResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	log.Printf("[Prometheus] Decode error: %v", err)
 		return 0, err
 	}
 
 	if len(result.Data.Result) == 0 {
+	log.Printf("[Prometheus] Empty result")
 		return 0, nil
 	}
 
