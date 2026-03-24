@@ -11,7 +11,15 @@ type RabbitMQQueueResponse struct {
 	Messages int `json:"messages"`
 }
 
-func GetRabbitMQQueueLength(host, queueName string) (float64, error) {
+type RabbitMQCollector struct{}
+
+func init() {
+	Register("rabbitmq", &RabbitMQCollector{})
+}
+
+func (r *RabbitMQCollector) Collect(metadata map[string]string) (float64, error) {
+    host := metadata["host"]
+	queueName := metadata["queueName"]
 	url := fmt.Sprintf("%s/api/queues/%%2F/%s", host, queueName)
 
 	log.Printf("[RabbitMQ] Querying: %s", url)

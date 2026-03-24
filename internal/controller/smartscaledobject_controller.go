@@ -29,6 +29,8 @@ import (
 	autoscalingv1 "github.com/vicon22/multi-metric-autoscaler/api/v1"
 	"github.com/vicon22/multi-metric-autoscaler/internal/collectors"
 	"github.com/vicon22/multi-metric-autoscaler/internal/services"
+
+	"fmt"
 )
 
 // SmartScaledObjectReconciler reconciles a SmartScaledObject object
@@ -71,32 +73,18 @@ func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Re
 
 	for _, trigger := range smartScaledObject.Spec.Triggers {
 
-		switch trigger.Type {
-
-		case "prometheus":
-			query := trigger.Metadata["query"]
-			server := trigger.Metadata["serverAddress"]
-			name := trigger.Metadata["metricName"]
-
-			value, err := collectors.QueryPrometheus(server, query)
-			if err != nil {
-				return ctrl.Result{}, err
-			}
-
-			metrics[name] = value
-
-		case "rabbitmq":
-			queue := trigger.Metadata["queueName"]
-			host := trigger.Metadata["host"]
-			name := trigger.Metadata["metricName"]
-
-			value, err := collectors.GetRabbitMQQueueLength(host, queue)
-			if err != nil {
-				return ctrl.Result{}, err
-			}
-
-			metrics[name] = value
+		collector := collectors.Get(trigger.Type)
+		if collector == nil {
+			return ctrl.Result{}, fmt.Errorf("collector not found: %s", trigger.Type)
 		}
+
+		value, err := collector.Collect(trigger.Metadata)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		metricName := trigger.Metadata["metricName"]
+		metrics[metricName] = value
 	}
 
 	result, err := services.EvaluateFormula(smartScaledObject.Spec.Formula, metrics)

@@ -17,7 +17,15 @@ type PrometheusResponse struct {
 	} `json:"data"`
 }
 
-func QueryPrometheus(serverAddress, query string) (float64, error) {
+type PrometheusCollector struct{}
+
+func init() {
+	Register("prometheus", &PrometheusCollector{})
+}
+
+func (p *PrometheusCollector) Collect(metadata map[string]string) (float64, error) {
+	serverAddress := metadata["serverAddress"]
+	query := metadata["query"]
 	u := fmt.Sprintf("%s/api/v1/query?query=%s", serverAddress, url.QueryEscape(query))
 
 	log.Printf("[Prometheus] Querying: %s", u)
