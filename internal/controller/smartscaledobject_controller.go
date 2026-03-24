@@ -70,12 +70,27 @@ func (r *SmartScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Re
 	metrics := map[string]float64{}
 
 	for _, trigger := range smartScaledObject.Spec.Triggers {
-		if trigger.Type == "prometheus" {
+
+		switch trigger.Type {
+
+		case "prometheus":
 			query := trigger.Metadata["query"]
 			server := trigger.Metadata["serverAddress"]
 			name := trigger.Metadata["metricName"]
 
 			value, err := collectors.QueryPrometheus(server, query)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+
+			metrics[name] = value
+
+		case "rabbitmq":
+			queue := trigger.Metadata["queueName"]
+			host := trigger.Metadata["host"]
+			name := trigger.Metadata["metricName"]
+
+			value, err := collectors.GetRabbitMQQueueLength(host, queue)
 			if err != nil {
 				return ctrl.Result{}, err
 			}
