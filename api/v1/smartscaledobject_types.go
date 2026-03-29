@@ -33,6 +33,8 @@ type SmartScaledObjectSpec struct {
 	MaxReplicas int32 `json:"maxReplicas"`
 
 	Triggers []Trigger `json:"triggers"`
+
+	Predicted *Predicted `json:"predicted,omitempty"`
 }
 
 type ScaleTarget struct {
@@ -43,6 +45,16 @@ type Trigger struct {
 	Type     string            `json:"type"`
 	Name     string            `json:"name"`
 	Metadata map[string]string `json:"metadata"`
+}
+
+type Predicted struct {
+	Type     string     `json:"type"`
+	Schedule []Schedule `json:"schedule"`
+}
+
+type Schedule struct {
+	Hours    string `json:"hours"`
+	Replicas int32  `json:"replicas"`
 }
 
 // SmartScaledObjectStatus defines the observed state of SmartScaledObject.
